@@ -5,6 +5,7 @@ import ScrollMotion from "@/components/ScrollMotion";
 import CartProvider from "@/components/cart/CartProvider";
 import ReferralTracker from "@/components/ReferralTracker";
 import CookieBanner from "@/components/CookieBanner";
+import YandexMetrika from "@/components/YandexMetrika";
 import { resolveMediaUrl } from "@/api/media";
 import { getSiteSettings } from "@/api/site-settings";
 import "./globals.css";
@@ -147,6 +148,7 @@ export default function RootLayout({
           {children}
           <CookieBanner />
         </CartProvider>
+        <YandexMetrika />
       </body>
     </html>
   );

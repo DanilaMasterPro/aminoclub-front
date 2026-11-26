@@ -7,6 +7,8 @@ import Button from "@/components/Button";
 
 /** "all" | "necessary". Analytics or marketing scripts, if added later, must load only for "all". */
 export const COOKIE_CONSENT_KEY = "aminoclub_cookie_consent_v1";
+/** Dispatched on `window` after the visitor makes a choice, so analytics can start without a reload. */
+export const COOKIE_CONSENT_EVENT = "aminoclub:cookie-consent";
 
 type CookieChoice = "all" | "necessary";
 
@@ -34,6 +36,7 @@ export default function CookieBanner() {
     } catch {
       // Storage unavailable (private mode): the banner simply reappears on the next visit.
     }
+    window.dispatchEvent(new Event(COOKIE_CONSENT_EVENT));
     setIsVisible(false);
   };
 
