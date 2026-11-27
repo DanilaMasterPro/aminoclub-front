@@ -41,7 +41,7 @@ export default function CartSummary({ promo, variant = "cart", delivery }: CartS
       {delivery && (
         <div className="mt-8 flex justify-between border-t border-black/30 pt-6 text-sm">
           <span>Доставка</span>
-          <strong>{delivery.amount !== null ? formatPrice(delivery.amount) : delivery.isLoading ? "…" : "—"}</strong>
+          <strong>{delivery.amount === 0 ? "Бесплатно" : delivery.amount !== null ? formatPrice(delivery.amount) : delivery.isLoading ? "…" : "—"}</strong>
         </div>
       )}
       <div className={`${delivery ? "mt-4" : "mt-8 border-t border-black/30 pt-6"} flex justify-between text-sm`}><span>Итого</span><strong>{formatPrice(total)}</strong></div>

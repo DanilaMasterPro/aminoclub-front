@@ -66,7 +66,9 @@ export default function AdminOrderScreen({ id }: { id: string }) {
   const shipment = order.shipment;
   const receipt = order.fiscalReceipts.find((item) => item.type === "SALE");
   const isPaid = ["PAID", "PROCESSING", "PACKING", "SHIPPED", "COMPLETED"].includes(order.status);
-  const canCreateShipment = shipment && !shipment.externalId && ["PAID", "PROCESSING", "PACKING"].includes(order.status);
+  // Self-pickup orders are handed over at the shop: no Yandex Delivery request exists for them.
+  const isSelfPickup = shipment?.method === "SELF_PICKUP";
+  const canCreateShipment = shipment && !isSelfPickup && !shipment.externalId && ["PAID", "PROCESSING", "PACKING"].includes(order.status);
   const canCancelShipment = shipment?.externalId && ["CREATED", "IN_TRANSIT", "READY_FOR_PICKUP"].includes(shipment.status);
   const details = shipment?.addressDetails ?? {};
   const courierDetails = [
@@ -136,7 +138,7 @@ export default function AdminOrderScreen({ id }: { id: string }) {
         </Card>
 
         <Card
-          title="Доставка · Яндекс Доставка"
+          title={isSelfPickup ? "Доставка · Самовывоз" : "Доставка · Яндекс Доставка"}
           action={shipment && (
             <div className="flex flex-wrap gap-2">
               {canCreateShipment && <ActionButton label="Создать заявку" action="shipment" pendingAction={pendingAction} onRun={(action) => void perform(action)} tone="primary" />}
@@ -147,14 +149,14 @@ export default function AdminOrderScreen({ id }: { id: string }) {
         >
           {shipment ? (
             <dl className="grid gap-4 sm:grid-cols-2">
-              <AdminDetailItem label="Способ">{shipment.method === "PICKUP_POINT" ? "Пункт выдачи" : "Курьер до двери"}</AdminDetailItem>
+              <AdminDetailItem label="Способ">{isSelfPickup ? "Самовывоз" : shipment.method === "PICKUP_POINT" ? "Пункт выдачи" : "Курьер до двери"}</AdminDetailItem>
               <AdminDetailItem label="Статус">
-                {shipmentStatusLabels[shipment.status] ?? shipment.status}
+                {isSelfPickup ? "Покупатель заберёт сам" : shipmentStatusLabels[shipment.status] ?? shipment.status}
                 {shipment.externalStatusText && <span className="block text-xs text-slate-500">{shipment.externalStatusText}</span>}
               </AdminDetailItem>
               <div className="sm:col-span-2">
                 <AdminDetailItem label="Адрес">
-                  {shipment.pickupPointName ? `${shipment.pickupPointName}: ` : ""}{shipment.address}
+                  {shipment.pickupPointName && !isSelfPickup ? `${shipment.pickupPointName}: ` : ""}{shipment.address}
                   {courierDetails && <span className="block text-slate-500">{courierDetails}</span>}
                 </AdminDetailItem>
               </div>

@@ -2,8 +2,8 @@
 
 import axios from "axios";
 import { useEffect, useMemo, useState } from "react";
-import { findLocations, findMapPickupPoints, findPickupPoints, quoteDelivery } from "@/api/delivery";
-import type { DeliveryAddress, DeliveryLocation, DeliveryMethod, DeliveryPayload, DeliveryQuote, PickupPoint } from "@/api/types";
+import { findLocations, findMapPickupPoints, findPickupPoints, getSelfPickupPoint, quoteDelivery } from "@/api/delivery";
+import type { DeliveryAddress, DeliveryLocation, DeliveryMethod, DeliveryPayload, DeliveryQuote, PickupPoint, SelfPickupPoint } from "@/api/types";
 
 type CheckoutLine = { productId: string; quantity: number };
 type Keyed<T> = { key: string; value: T };
@@ -18,7 +18,9 @@ export function useDeliveryForm(lines: CheckoutLine[]) {
   const [cityQuery, setCityQueryValue] = useState("");
   const [location, setLocation] = useState<DeliveryLocation | null>(null);
   const [suggestions, setSuggestions] = useState<Keyed<DeliveryLocation[]>>({ key: "", value: [] });
-  const [method, setMethodValue] = useState<DeliveryMethod>("PICKUP_POINT");
+  const [shippingMethod, setShippingMethod] = useState<Exclude<DeliveryMethod, "SELF_PICKUP">>("PICKUP_POINT");
+  const [selfPickupPoint, setSelfPickupPoint] = useState<SelfPickupPoint | null>(null);
+  const [wantsSelfPickup, setWantsSelfPickup] = useState(false);
   const [pointSearch, setPointSearch] = useState("");
   const [points, setPoints] = useState<Keyed<{ total: number; items: PickupPoint[] }>>({ key: "", value: { total: 0, items: [] } });
   const [mapPoints, setMapPoints] = useState<Keyed<PickupPoint[]>>({ key: "", value: [] });
@@ -26,10 +28,14 @@ export function useDeliveryForm(lines: CheckoutLine[]) {
   const [address, setAddressValue] = useState<DeliveryAddress>({ street: "", house: "" });
   const [quoteState, setQuoteState] = useState<Keyed<{ quote: DeliveryQuote | null; error: string }>>({ key: "", value: { quote: null, error: "" } });
 
-  const cityKey = !location && cityQuery.trim().length >= 3 ? cityQuery.trim() : "";
+  // Self-pickup replaces the whole Yandex Delivery flow; the last chosen shipping method is kept for switching back.
+  const method: DeliveryMethod = wantsSelfPickup && selfPickupPoint ? "SELF_PICKUP" : shippingMethod;
+
+  const cityKey = method !== "SELF_PICKUP" && !location && cityQuery.trim().length >= 3 ? cityQuery.trim() : "";
   const pointsKey = location && method === "PICKUP_POINT" ? `${location.geoId}|${pointSearch.trim()}` : "";
 
   const payload = useMemo<DeliveryPayload | null>(() => {
+    if (method === "SELF_PICKUP") return { method };
     if (!location) return null;
     const base = { city: location.address, ...(location.geoId ? { geoId: location.geoId } : {}) };
     if (method === "PICKUP_POINT") return pickupPoint ? { ...base, method, pickupPointId: pickupPoint.id } : null;
@@ -39,6 +45,13 @@ export function useDeliveryForm(lines: CheckoutLine[]) {
   }, [address, location, method, pickupPoint]);
 
   const quoteKey = payload && lines.length ? JSON.stringify([payload, lines]) : "";
+
+  useEffect(() => {
+    const controller = new AbortController();
+    // Without an answer the option simply stays hidden.
+    getSelfPickupPoint(controller.signal).then(setSelfPickupPoint).catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!cityKey) return;
@@ -101,7 +114,10 @@ export function useDeliveryForm(lines: CheckoutLine[]) {
     setPointSearch("");
   };
 
-  const setMethod = (value: DeliveryMethod) => setMethodValue(value);
+  const setMethod = (value: DeliveryMethod) => {
+    setWantsSelfPickup(value === "SELF_PICKUP");
+    if (value !== "SELF_PICKUP") setShippingMethod(value);
+  };
   const setAddress = (field: keyof DeliveryAddress, value: string) => setAddressValue((current) => ({ ...current, [field]: value }));
 
   const currentQuote = quoteState.key === quoteKey ? quoteState.value : null;
@@ -112,6 +128,8 @@ export function useDeliveryForm(lines: CheckoutLine[]) {
     suggestions: cityKey && suggestions.key === cityKey ? suggestions.value : [],
     isSearchingCity: Boolean(cityKey) && suggestions.key !== cityKey,
     method,
+    shippingMethod,
+    selfPickupPoint,
     pointSearch,
     points: points.key === pointsKey ? points.value : { total: 0, items: [] },
     isLoadingPoints: Boolean(pointsKey) && points.key !== pointsKey,

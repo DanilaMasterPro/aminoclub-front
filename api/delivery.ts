@@ -1,5 +1,5 @@
 import api from "./client";
-import type { DeliveryLocation, DeliveryPayload, DeliveryQuote, PickupPoint } from "./types";
+import type { DeliveryLocation, DeliveryPayload, DeliveryQuote, PickupPoint, SelfPickupPoint } from "./types";
 
 export async function findLocations(query: string, signal?: AbortSignal) {
   const { data } = await api.get<DeliveryLocation[]>("/delivery/locations", { params: { query }, signal });
@@ -21,6 +21,11 @@ export async function findMapPickupPoints(geoId: number, search: string, signal?
     signal,
   });
   return data.items;
+}
+
+export async function getSelfPickupPoint(signal?: AbortSignal): Promise<SelfPickupPoint | null> {
+  const { data } = await api.get<{ available: boolean; address?: string; schedule?: string }>("/delivery/self-pickup", { signal });
+  return data.available && data.address ? { address: data.address, schedule: data.schedule ?? "" } : null;
 }
 
 export async function quoteDelivery(

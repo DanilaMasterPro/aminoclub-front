@@ -44,8 +44,9 @@ export default function OrderResult({ orderId, orderNumber, isDemo, isFailed }: 
 
       {order?.delivery && (
         <div className="mx-auto mt-8 max-w-[520px] rounded-[22px] bg-[#fcfbf8] p-6 text-left text-sm">
-          <p className="font-semibold">{order.delivery.method === "PICKUP_POINT" ? "Пункт выдачи" : "Доставка курьером"}</p>
-          <p className="mt-1">{order.delivery.pickupPointName ? `${order.delivery.pickupPointName}, ` : ""}{order.delivery.address}</p>
+          <p className="font-semibold">{order.delivery.method === "SELF_PICKUP" ? "Самовывоз" : order.delivery.method === "PICKUP_POINT" ? "Пункт выдачи" : "Доставка курьером"}</p>
+          <p className="mt-1">{order.delivery.pickupPointName && order.delivery.method !== "SELF_PICKUP" ? `${order.delivery.pickupPointName}, ` : ""}{order.delivery.address}</p>
+          {order.delivery.method === "SELF_PICKUP" && <p className="mt-1 text-[#747978]">При получении назовите номер заказа.</p>}
           {order.delivery.deliveryDays && <p className="mt-1 text-[#747978]">Срок доставки — около {order.delivery.deliveryDays} дн. после отправки</p>}
           {order.delivery.trackingUrl && <a href={order.delivery.trackingUrl} target="_blank" rel="noreferrer" className="mt-3 inline-block font-semibold text-[#009d0a]">Отследить посылку</a>}
         </div>

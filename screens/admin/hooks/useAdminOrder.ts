@@ -26,7 +26,7 @@ export interface AdminOrder {
   promoCode: { code: string } | null;
   trainer: { name: string; surname: string } | null;
   shipment: {
-    method: "PICKUP_POINT" | "COURIER";
+    method: "PICKUP_POINT" | "COURIER" | "SELF_PICKUP";
     city: string;
     address: string;
     addressDetails: Record<string, string> | null;

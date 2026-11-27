@@ -124,7 +124,7 @@ export interface AppliedPromo {
   trainerId: string | null;
 }
 
-export type DeliveryMethod = "PICKUP_POINT" | "COURIER";
+export type DeliveryMethod = "PICKUP_POINT" | "COURIER" | "SELF_PICKUP";
 
 export interface DeliveryAddress {
   street: string;
@@ -138,10 +138,17 @@ export interface DeliveryAddress {
 
 export interface DeliveryPayload {
   method: DeliveryMethod;
-  city: string;
+  /** Omitted for self-pickup: the shop address is known to the server. */
+  city?: string;
   geoId?: number;
   pickupPointId?: string;
   address?: DeliveryAddress;
+}
+
+/** The shop's own pickup point; `null` when the shop does not offer self-pickup. */
+export interface SelfPickupPoint {
+  address: string;
+  schedule: string;
 }
 
 export interface DeliveryLocation {
