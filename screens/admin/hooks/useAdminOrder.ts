@@ -26,6 +26,8 @@ export interface AdminOrder {
   promoCode: { code: string } | null;
   trainer: { name: string; surname: string } | null;
   shipment: {
+    /** YANDEX_DELIVERY, CDEK or SELF_PICKUP. */
+    provider: string;
     method: "PICKUP_POINT" | "COURIER" | "SELF_PICKUP";
     city: string;
     address: string;

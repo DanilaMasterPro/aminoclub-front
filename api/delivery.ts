@@ -1,26 +1,33 @@
 import api from "./client";
-import type { DeliveryLocation, DeliveryPayload, DeliveryQuote, PickupPoint, SelfPickupPoint } from "./types";
+import type { DeliveryLocation, DeliveryPayload, DeliveryProvider, DeliveryQuote, PickupPoint, SelfPickupPoint } from "./types";
 
-export async function findLocations(query: string, signal?: AbortSignal) {
-  const { data } = await api.get<DeliveryLocation[]>("/delivery/locations", { params: { query }, signal });
+/** Cities of the carrier: `geoId` is a Yandex geo_id or a CDEK city code. */
+export async function findLocations(query: string, provider: DeliveryProvider, signal?: AbortSignal) {
+  const { data } = await api.get<DeliveryLocation[]>("/delivery/locations", { params: { query, provider }, signal });
   return data;
 }
 
-export async function findPickupPoints(geoId: number, search: string, signal?: AbortSignal) {
+export async function findPickupPoints(geoId: number, search: string, provider: DeliveryProvider, signal?: AbortSignal) {
   const { data } = await api.get<{ total: number; items: PickupPoint[] }>("/delivery/pickup-points", {
-    params: { geoId, search: search || undefined },
+    params: { geoId, search: search || undefined, provider },
     signal,
   });
   return data;
 }
 
 /** All matching points with coordinates, for the map (the list endpoint returns only the first 50). */
-export async function findMapPickupPoints(geoId: number, search: string, signal?: AbortSignal) {
+export async function findMapPickupPoints(geoId: number, search: string, provider: DeliveryProvider, signal?: AbortSignal) {
   const { data } = await api.get<{ items: PickupPoint[] }>("/delivery/pickup-points/map", {
-    params: { geoId, search: search || undefined },
+    params: { geoId, search: search || undefined, provider },
     signal,
   });
   return data.items;
+}
+
+/** Carriers offered besides Yandex Delivery. */
+export async function getCarriers(signal?: AbortSignal) {
+  const { data } = await api.get<{ cdek: boolean }>("/delivery/carriers", { signal });
+  return data;
 }
 
 export async function getSelfPickupPoint(signal?: AbortSignal): Promise<SelfPickupPoint | null> {

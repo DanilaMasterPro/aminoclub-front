@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import AdminDetailItem from "./components/AdminDetailItem";
 import AdminPageHeader from "./components/AdminPageHeader";
 import { useAdminOrder, type AdminOrderAction } from "./hooks/useAdminOrder";
-import { orderStatusLabels, paymentStatusLabels, receiptStatusLabels, shipmentStatusLabels } from "./order-labels";
+import { orderStatusLabels, paymentStatusLabels, receiptStatusLabels, shipmentProviderLabels, shipmentStatusLabels } from "./order-labels";
 
 const allowedTransitions: Record<string, string[]> = {
   NEW: ["AWAITING_PAYMENT", "PROCESSING", "CANCELLED"],
@@ -66,8 +66,9 @@ export default function AdminOrderScreen({ id }: { id: string }) {
   const shipment = order.shipment;
   const receipt = order.fiscalReceipts.find((item) => item.type === "SALE");
   const isPaid = ["PAID", "PROCESSING", "PACKING", "SHIPPED", "COMPLETED"].includes(order.status);
-  // Self-pickup orders are handed over at the shop: no Yandex Delivery request exists for them.
+  // Self-pickup orders are handed over at the shop: no carrier request exists for them.
   const isSelfPickup = shipment?.method === "SELF_PICKUP";
+  const carrierName = shipment ? shipmentProviderLabels[shipment.provider] ?? shipment.provider : "";
   const canCreateShipment = shipment && !isSelfPickup && !shipment.externalId && ["PAID", "PROCESSING", "PACKING"].includes(order.status);
   const canCancelShipment = shipment?.externalId && ["CREATED", "IN_TRANSIT", "READY_FOR_PICKUP"].includes(shipment.status);
   const details = shipment?.addressDetails ?? {};
@@ -138,12 +139,12 @@ export default function AdminOrderScreen({ id }: { id: string }) {
         </Card>
 
         <Card
-          title={isSelfPickup ? "Доставка · Самовывоз" : "Доставка · Яндекс Доставка"}
+          title={isSelfPickup ? "Доставка · Самовывоз" : `Доставка · ${carrierName}`}
           action={shipment && (
             <div className="flex flex-wrap gap-2">
               {canCreateShipment && <ActionButton label="Создать заявку" action="shipment" pendingAction={pendingAction} onRun={(action) => void perform(action)} tone="primary" />}
               {shipment.externalId && <ActionButton label="Обновить статус" action="shipment/sync" pendingAction={pendingAction} onRun={(action) => void perform(action)} />}
-              {canCancelShipment && <ActionButton label="Отменить заявку" action="shipment/cancel" pendingAction={pendingAction} onRun={(action) => { if (window.confirm("Отменить заявку в Яндекс Доставке?")) void perform(action); }} tone="danger" />}
+              {canCancelShipment && <ActionButton label="Отменить заявку" action="shipment/cancel" pendingAction={pendingAction} onRun={(action) => { if (window.confirm(`Отменить заявку в службе «${carrierName}»?`)) void perform(action); }} tone="danger" />}
             </div>
           )}
         >

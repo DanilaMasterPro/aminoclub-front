@@ -5,11 +5,16 @@ import type { SelfPickupPoint } from "@/api/types";
 import axios from "axios";
 import { useEffect, useState } from "react";
 
-type DeliverySettings = {
+export type DeliverySettings = {
   selfPickupEnabled: boolean;
   /** Address and hours from the server config; null while the address is not set there. */
   selfPickup: SelfPickupPoint | null;
+  cdekEnabled: boolean;
+  /** Where CDEK parcels leave from; null while the CDEK keys or the sender are not set on the server. */
+  cdek: { mode: "office" | "door"; shipmentPoint: string | null; fromAddress: string | null } | null;
 };
+
+type SettingChange = Partial<Pick<DeliverySettings, "selfPickupEnabled" | "cdekEnabled">>;
 
 function getErrorMessage(error: unknown, fallback: string) {
   if (!axios.isAxiosError(error)) return fallback;
@@ -17,7 +22,14 @@ function getErrorMessage(error: unknown, fallback: string) {
   return Array.isArray(message) ? message.join(". ") : message ?? fallback;
 }
 
-/** «Настройки → Доставка»: the self-pickup switch is saved as soon as it is flipped. */
+function noticeFor(change: SettingChange, data: DeliverySettings) {
+  if (change.cdekEnabled !== undefined) {
+    return data.cdekEnabled ? "СДЕК включён: покупатели видят его при оформлении заказа." : "СДЕК отключён: при оформлении заказа его больше нет.";
+  }
+  return data.selfPickupEnabled ? "Самовывоз включён: покупатели снова видят его при оформлении заказа." : "Самовывоз отключён: при оформлении заказа остаётся только доставка.";
+}
+
+/** «Настройки → Доставка»: each switch is saved as soon as it is flipped. */
 export function useAdminDeliverySettings() {
   const [settings, setSettings] = useState<DeliverySettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -38,14 +50,14 @@ export function useAdminDeliverySettings() {
     return () => controller.abort();
   }, []);
 
-  const setSelfPickupEnabled = async (selfPickupEnabled: boolean) => {
+  const update = async (change: SettingChange) => {
     setIsSaving(true);
     setError("");
     setNotice("");
     try {
-      const { data } = await api.patch<DeliverySettings>("/admin/delivery/settings", { selfPickupEnabled });
+      const { data } = await api.patch<DeliverySettings>("/admin/delivery/settings", change);
       setSettings(data);
-      setNotice(data.selfPickupEnabled ? "Самовывоз включён: покупатели снова видят его при оформлении заказа." : "Самовывоз отключён: при оформлении заказа остаётся только доставка.");
+      setNotice(noticeFor(change, data));
     } catch (saveError: unknown) {
       setError(getErrorMessage(saveError, "Не удалось сохранить настройку"));
     } finally {
@@ -53,5 +65,13 @@ export function useAdminDeliverySettings() {
     }
   };
 
-  return { settings, isLoading, isSaving, error, notice, setSelfPickupEnabled };
+  return {
+    settings,
+    isLoading,
+    isSaving,
+    error,
+    notice,
+    setSelfPickupEnabled: (selfPickupEnabled: boolean) => update({ selfPickupEnabled }),
+    setCdekEnabled: (cdekEnabled: boolean) => update({ cdekEnabled }),
+  };
 }

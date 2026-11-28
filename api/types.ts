@@ -126,6 +126,9 @@ export interface AppliedPromo {
 
 export type DeliveryMethod = "PICKUP_POINT" | "COURIER" | "SELF_PICKUP";
 
+/** Carrier of a shipped order. CDEK delivers only to its pickup points and parcel lockers. */
+export type DeliveryProvider = "YANDEX_DELIVERY" | "CDEK";
+
 export interface DeliveryAddress {
   street: string;
   house: string;
@@ -137,9 +140,12 @@ export interface DeliveryAddress {
 }
 
 export interface DeliveryPayload {
+  /** Omitted for self-pickup. */
+  provider?: DeliveryProvider;
   method: DeliveryMethod;
   /** Omitted for self-pickup: the shop address is known to the server. */
   city?: string;
+  /** Yandex geo_id or CDEK city code, depending on the provider. */
   geoId?: number;
   pickupPointId?: string;
   address?: DeliveryAddress;
@@ -169,6 +175,7 @@ export interface PickupPoint {
 }
 
 export interface DeliveryQuote {
+  provider: DeliveryProvider | "SELF_PICKUP";
   method: DeliveryMethod;
   amount: string;
   deliveryDays: number | null;

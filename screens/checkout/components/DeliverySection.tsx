@@ -2,7 +2,7 @@
 
 import type { DeliveryAddress } from "@/api/types";
 import { formatPrice } from "@/utils/formatPrice";
-import type { DeliveryFormState } from "../hooks/useDeliveryForm";
+import type { DeliveryCarrier, DeliveryFormState } from "../hooks/useDeliveryForm";
 import PickupPointsMap from "./PickupPointsMap";
 
 const inputClass = "h-12 w-full rounded-lg border border-transparent bg-white px-5 text-sm outline-none transition focus:border-[#15191a]";
@@ -17,6 +17,12 @@ const addressFields: Array<{ name: keyof DeliveryAddress; placeholder: string; w
   { name: "postalCode", placeholder: "Индекс" },
 ];
 
+const carrierOptions: Record<DeliveryCarrier, { label: string; testId: string }> = {
+  YANDEX_DELIVERY: { label: "Яндекс Доставка", testId: "delivery-shipping" },
+  CDEK: { label: "СДЕК", testId: "delivery-cdek" },
+  SELF_PICKUP: { label: "Самовывоз", testId: "delivery-self-pickup" },
+};
+
 function pluralDays(days: number) {
   const mod10 = days % 10;
   const mod100 = days % 100;
@@ -29,24 +35,30 @@ export default function DeliverySection({ delivery }: { delivery: DeliveryFormSt
   const showSuggestions = !delivery.location && delivery.cityQuery.trim().length >= 3;
   const selfPickup = delivery.selfPickupPoint;
   const isSelfPickup = delivery.method === "SELF_PICKUP";
+  const isCdek = delivery.carrier === "CDEK";
+  const hasChoice = delivery.carriers.length > 1;
 
   return (
     <fieldset className="mt-10">
-      <legend className="mb-7 text-sm font-bold uppercase">{selfPickup ? "Способ получения" : "Доставка — Яндекс Доставка"}</legend>
+      <legend className="mb-7 text-sm font-bold uppercase">{hasChoice ? "Способ получения" : "Доставка — Яндекс Доставка"}</legend>
 
-      {selfPickup && (
-        <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-white p-1 text-sm" role="radiogroup" aria-label="Способ получения">
-          {([[false, "Яндекс Доставка"], [true, "Самовывоз"]] as const).map(([value, label]) => (
+      {hasChoice && (
+        <div
+          className={`mb-5 grid gap-2 rounded-xl bg-white p-1 text-sm ${delivery.carriers.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+          role="radiogroup"
+          aria-label="Способ получения"
+        >
+          {delivery.carriers.map((value) => (
             <button
-              key={label}
+              key={value}
               type="button"
               role="radio"
-              aria-checked={isSelfPickup === value}
-              onClick={() => delivery.setMethod(value ? "SELF_PICKUP" : delivery.shippingMethod)}
-              className={`rounded-lg px-4 py-3 font-medium transition ${isSelfPickup === value ? "bg-[#15191a] text-white" : "text-[#15191a] hover:bg-[#f5f3ed]"}`}
-              data-testid={value ? "delivery-self-pickup" : "delivery-shipping"}
+              aria-checked={delivery.carrier === value}
+              onClick={() => delivery.setCarrier(value)}
+              className={`rounded-lg px-3 py-3 font-medium transition max-[600px]:px-2 ${delivery.carrier === value ? "bg-[#15191a] text-white" : "text-[#15191a] hover:bg-[#f5f3ed]"}`}
+              data-testid={carrierOptions[value].testId}
             >
-              {label}
+              {carrierOptions[value].label}
             </button>
           ))}
         </div>
@@ -66,7 +78,7 @@ export default function DeliverySection({ delivery }: { delivery: DeliveryFormSt
           className={inputClass}
           value={delivery.cityQuery}
           onChange={(event) => delivery.setCityQuery(event.target.value)}
-          placeholder="Город или населённый пункт"
+          placeholder={isCdek ? "Город или населённый пункт (СДЕК)" : "Город или населённый пункт"}
           autoComplete="off"
           aria-label="Город доставки"
           data-testid="delivery-city"
@@ -91,6 +103,8 @@ export default function DeliverySection({ delivery }: { delivery: DeliveryFormSt
 
       {delivery.location && (
         <>
+          {/* CDEK delivers only to its pickup points and parcel lockers. */}
+          {!isCdek && (
           <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-white p-1 text-sm" role="radiogroup" aria-label="Способ доставки">
             {([["PICKUP_POINT", "Пункт выдачи"], ["COURIER", "Курьером до двери"]] as const).map(([value, label]) => (
               <button
@@ -105,6 +119,7 @@ export default function DeliverySection({ delivery }: { delivery: DeliveryFormSt
               </button>
             ))}
           </div>
+          )}
 
           {delivery.method === "PICKUP_POINT" ? (
             <div className="mt-5">
@@ -115,6 +130,7 @@ export default function DeliverySection({ delivery }: { delivery: DeliveryFormSt
                       <p className="font-semibold">{delivery.pickupPoint.name}</p>
                       <p className="mt-1">{delivery.pickupPoint.address}</p>
                       {delivery.pickupPoint.schedule && <p className="mt-1 text-[#747978]">{delivery.pickupPoint.schedule}</p>}
+                      {delivery.pickupPoint.instruction && <p className="mt-1 text-xs text-[#747978]">{delivery.pickupPoint.instruction}</p>}
                     </div>
                     <button type="button" onClick={() => delivery.setPickupPoint(null)} className="shrink-0 text-xs font-semibold text-[#009d0a]">Изменить</button>
                   </div>
@@ -125,14 +141,16 @@ export default function DeliverySection({ delivery }: { delivery: DeliveryFormSt
                     className={inputClass}
                     value={delivery.pointSearch}
                     onChange={(event) => delivery.setPointSearch(event.target.value)}
-                    placeholder="Поиск пункта по улице или метро"
+                    placeholder={isCdek ? "Поиск пункта СДЕК по улице или коду" : "Поиск пункта по улице или метро"}
                     aria-label="Поиск пункта выдачи"
                   />
                   <PickupPointsMap points={delivery.mapPoints} onSelect={delivery.setPickupPoint} />
                   <div className="mt-3 max-h-80 overflow-auto rounded-xl bg-white text-sm" data-testid="pickup-points">
                     {delivery.isLoadingPoints && <p className="px-5 py-4 text-[#747978]">Загружаем пункты выдачи…</p>}
                     {!delivery.isLoadingPoints && !delivery.points.items.length && (
-                      <p className="px-5 py-4 text-[#747978]">Пункты выдачи не найдены. Попробуйте другой запрос или доставку курьером.</p>
+                      <p className="px-5 py-4 text-[#747978]">
+                        {isCdek ? "Пункты СДЕК не найдены. Попробуйте другой запрос или Яндекс Доставку." : "Пункты выдачи не найдены. Попробуйте другой запрос или доставку курьером."}
+                      </p>
                     )}
                     {delivery.points.items.map((point) => (
                       <button
@@ -179,7 +197,7 @@ export default function DeliverySection({ delivery }: { delivery: DeliveryFormSt
         {delivery.quoteError && <p className="text-red-600">{delivery.quoteError}</p>}
         {delivery.quote && (
           <p data-testid="delivery-quote">
-            {isSelfPickup ? "Самовывоз" : "Доставка"}: <strong>{Number(delivery.quote.amount) === 0 ? "бесплатно" : formatPrice(delivery.quote.amount)}</strong>
+            {isSelfPickup ? "Самовывоз" : isCdek ? "Доставка СДЕК" : "Доставка"}: <strong>{Number(delivery.quote.amount) === 0 ? "бесплатно" : formatPrice(delivery.quote.amount)}</strong>
             {delivery.quote.deliveryDays ? `, ${delivery.quote.deliveryDays} ${pluralDays(delivery.quote.deliveryDays)}` : ""}
             {delivery.quote.isEstimate && <span className="text-[#747978]"> (ориентировочно)</span>}
           </p>

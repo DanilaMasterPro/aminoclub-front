@@ -16,6 +16,12 @@ export const paymentStatusLabels: Record<string, string> = {
   CANCELED: "Отменён",
 };
 
+export const shipmentProviderLabels: Record<string, string> = {
+  YANDEX_DELIVERY: "Яндекс Доставка",
+  CDEK: "СДЕК",
+  SELF_PICKUP: "Самовывоз",
+};
+
 export const shipmentStatusLabels: Record<string, string> = {
   PENDING: "Заявка не создана",
   CREATED: "Заявка создана",
