@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import AdminDetailItem from "./components/AdminDetailItem";
 import AdminPageHeader from "./components/AdminPageHeader";
-import { useAdminOrder, type AdminOrderAction } from "./hooks/useAdminOrder";
+import { useAdminOrder, type AdminOrderAction, type AdminOrderReceipt } from "./hooks/useAdminOrder";
 import { orderStatusLabels, paymentStatusLabels, receiptStatusLabels, shipmentProviderLabels, shipmentStatusLabels } from "./order-labels";
 
 const allowedTransitions: Record<string, string[]> = {
@@ -57,6 +57,28 @@ function ActionButton({ label, action, pendingAction, onRun, tone = "default" }:
   );
 }
 
+/** The cash register has accepted the receipt: it is queued or already fiscalized. */
+function isRegistered(receipt: AdminOrderReceipt | undefined) {
+  return receipt?.status === "SENT" || receipt?.status === "DONE";
+}
+
+function ReceiptDetails({ title, receipt }: { title: string; receipt: AdminOrderReceipt }) {
+  return (
+    <div className="border-b border-slate-100 pb-4 last:border-0 last:pb-0">
+      <h3 className="mb-3 text-sm font-semibold">{title}</h3>
+      <dl className="grid gap-4 sm:grid-cols-2">
+        <AdminDetailItem label="Статус">{receiptStatusLabels[receipt.status] ?? receipt.status}</AdminDetailItem>
+        <AdminDetailItem label="Сумма">{formatMoney(receipt.amount)}</AdminDetailItem>
+        <AdminDetailItem label="ФД / ФН">{[receipt.fiscalData?.fiscalDocumentNumber, receipt.fiscalData?.fnNumber].filter(Boolean).join(" / ")}</AdminDetailItem>
+        <AdminDetailItem label="Электронный чек">
+          {receipt.fiscalData?.receiptUrl ? <a href={receipt.fiscalData.receiptUrl} target="_blank" rel="noreferrer" className="text-[#008609]">Открыть</a> : null}
+        </AdminDetailItem>
+        {receipt.lastError && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:col-span-2">{receipt.lastError}</p>}
+      </dl>
+    </div>
+  );
+}
+
 export default function AdminOrderScreen({ id }: { id: string }) {
   const { order, comment, isLoading, pendingAction, error, notice, setComment, changeStatus, saveComment, perform } = useAdminOrder(id);
 
@@ -64,8 +86,22 @@ export default function AdminOrderScreen({ id }: { id: string }) {
   if (!order) return <p role="alert" className="text-sm text-red-600">{error || "Заказ не найден"}</p>;
 
   const shipment = order.shipment;
-  const receipt = order.fiscalReceipts.find((item) => item.type === "SALE");
+  const receiptOf = (type: string) => order.fiscalReceipts.find((item) => item.type === type);
+  const saleReceipt = receiptOf("SALE");
+  const settlementReceipt = receiptOf("SETTLEMENT");
+  const refundReceipt = receiptOf("REFUND");
   const isPaid = ["PAID", "PROCESSING", "PACKING", "SHIPPED", "COMPLETED"].includes(order.status);
+  const isHandedOver = order.status === "SHIPPED" || order.status === "COMPLETED";
+  const salePaymentMode = saleReceipt?.payload?.goods?.[0]?.payment_mode;
+  const canSendSaleReceipt = isPaid && !isRegistered(saleReceipt);
+  // The closing receipt offsets a 100% prepayment once the goods are handed over to delivery.
+  const canSettleReceipt = isHandedOver && isRegistered(saleReceipt) && salePaymentMode === 1 && !isRegistered(settlementReceipt) && !isRegistered(refundReceipt);
+  const canRefundReceipt = (isHandedOver || order.status === "CANCELLED") && isRegistered(saleReceipt) && !isRegistered(refundReceipt);
+  const receipts = [
+    { title: salePaymentMode === 1 ? "Чек предоплаты 100%" : salePaymentMode === 4 ? "Чек продажи · полный расчёт" : "Чек продажи", receipt: saleReceipt },
+    { title: "Закрывающий чек · зачёт предоплаты", receipt: settlementReceipt },
+    { title: "Чек возврата", receipt: refundReceipt },
+  ];
   // Self-pickup orders are handed over at the shop: no carrier request exists for them.
   const isSelfPickup = shipment?.method === "SELF_PICKUP";
   const carrierName = shipment ? shipmentProviderLabels[shipment.provider] ?? shipment.provider : "";
@@ -202,21 +238,29 @@ export default function AdminOrderScreen({ id }: { id: string }) {
           </Card>
 
           <Card
-            title="Чек · Бизнес.Ру Онлайн-чеки"
-            action={isPaid && (!receipt || ["FAILED", "SKIPPED", "PENDING"].includes(receipt.status)) && (
-              <ActionButton label={receipt ? "Отправить повторно" : "Отправить чек"} action="receipt" pendingAction={pendingAction} onRun={(action) => void perform(action)} />
+            title="Чеки · Бизнес.Ру Онлайн-чеки"
+            action={(canSendSaleReceipt || canSettleReceipt || canRefundReceipt) && (
+              <div className="flex flex-wrap gap-2">
+                {canSendSaleReceipt && <ActionButton label={saleReceipt ? "Отправить повторно" : "Отправить чек"} action="receipt" pendingAction={pendingAction} onRun={(action) => void perform(action)} />}
+                {canSettleReceipt && <ActionButton label="Отправить закрывающий чек" action="receipt/settlement" pendingAction={pendingAction} onRun={(action) => void perform(action)} />}
+                {canRefundReceipt && (
+                  <ActionButton
+                    label={refundReceipt ? "Отправить чек возврата повторно" : "Оформить чек возврата"}
+                    action="receipt/refund"
+                    pendingAction={pendingAction}
+                    onRun={(action) => {
+                      if (window.confirm(`Пробить чек возврата на ${formatMoney(order.finalAmount)}? Деньги покупателю возвращаются отдельно, в кабинете Robokassa.`)) void perform(action);
+                    }}
+                    tone="danger"
+                  />
+                )}
+              </div>
             )}
           >
-            {receipt ? (
-              <dl className="grid gap-4 sm:grid-cols-2">
-                <AdminDetailItem label="Статус">{receiptStatusLabels[receipt.status] ?? receipt.status}</AdminDetailItem>
-                <AdminDetailItem label="Сумма">{formatMoney(receipt.amount)}</AdminDetailItem>
-                <AdminDetailItem label="ФД / ФН">{[receipt.fiscalData?.fiscalDocumentNumber, receipt.fiscalData?.fnNumber].filter(Boolean).join(" / ")}</AdminDetailItem>
-                <AdminDetailItem label="Электронный чек">
-                  {receipt.fiscalData?.receiptUrl ? <a href={receipt.fiscalData.receiptUrl} target="_blank" rel="noreferrer" className="text-[#008609]">Открыть</a> : null}
-                </AdminDetailItem>
-                {receipt.lastError && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:col-span-2">{receipt.lastError}</p>}
-              </dl>
+            {saleReceipt || settlementReceipt || refundReceipt ? (
+              <div className="grid gap-4">
+                {receipts.map(({ title, receipt }) => receipt && <ReceiptDetails key={receipt.id} title={title} receipt={receipt} />)}
+              </div>
             ) : <p className="text-sm text-slate-500">{isPaid ? "Чек ещё не формировался." : "Чек формируется после оплаты."}</p>}
           </Card>
         </div>

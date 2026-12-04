@@ -56,12 +56,23 @@ export interface AdminOrder {
     amount: string;
     commandId: string | null;
     fiscalData: { fiscalDocumentNumber?: string | null; fnNumber?: string | null; receiptUrl?: string | null } | null;
+    /** The command sent to the cash register; `payment_mode` 1 is a 100% prepayment, 4 a full payment. */
+    payload: { goods?: Array<{ payment_mode?: number }> } | null;
     lastError: string | null;
     completedAt: string | null;
   }>;
 }
 
-export type AdminOrderAction = "shipment" | "shipment/sync" | "shipment/cancel" | "receipt" | "payment/refresh";
+export type AdminOrderReceipt = AdminOrder["fiscalReceipts"][number];
+
+export type AdminOrderAction =
+  | "shipment"
+  | "shipment/sync"
+  | "shipment/cancel"
+  | "receipt"
+  | "receipt/settlement"
+  | "receipt/refund"
+  | "payment/refresh";
 
 function getErrorMessage(error: unknown, fallback: string) {
   if (!axios.isAxiosError(error)) return fallback;
@@ -114,6 +125,8 @@ export function useAdminOrder(id: string) {
     "shipment/sync": "Статус доставки обновлён",
     "shipment/cancel": "Заявка в Яндекс Доставке отменена",
     receipt: "Чек отправлен в кассу",
+    "receipt/settlement": "Закрывающий чек отправлен в кассу",
+    "receipt/refund": "Чек возврата отправлен в кассу",
     "payment/refresh": "Статус оплаты обновлён",
   };
 
