@@ -6,6 +6,7 @@ import { createCheckout } from "@/api/checkout";
 import type { AppliedPromo } from "@/api/types";
 import { useCart } from "@/hooks/useCart";
 import { getStoredReferralCode } from "@/hooks/useReferralAttribution";
+import { openPayment } from "@/utils/openPayment";
 import type { DeliveryFormState } from "./useDeliveryForm";
 
 function errorMessage(error: unknown) {
@@ -45,10 +46,9 @@ export function useCheckout(promo: AppliedPromo | null, delivery: DeliveryFormSt
       });
       clearCart();
       window.localStorage.removeItem("aminoclub_promo_v1");
-      window.location.assign(
-        result.payment.confirmationUrl
-          ?? `/order/success?order=${encodeURIComponent(result.order.number)}&id=${result.order.id}`,
-      );
+      if (!openPayment(result.payment)) {
+        window.location.assign(`/order/success?order=${encodeURIComponent(result.order.number)}&id=${result.order.id}`);
+      }
     } catch (checkoutError: unknown) {
       setError(errorMessage(checkoutError));
       setIsSubmitting(false);

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getOrderStatus, retryOrderPayment } from "@/api/checkout";
 import type { PublicOrderStatus } from "@/api/types";
+import { openPayment } from "@/utils/openPayment";
 
 const POLL_INTERVAL = 3_000;
 const POLL_LIMIT = 20;
@@ -49,8 +50,7 @@ export function useOrderStatus(orderId?: string, returnedFromFail = false) {
     setRetryError("");
     try {
       const payment = await retryOrderPayment(orderId);
-      if (payment.confirmationUrl) window.location.assign(payment.confirmationUrl);
-      else setRetryError("Не удалось получить ссылку на оплату");
+      if (!openPayment(payment)) setRetryError("Не удалось получить ссылку на оплату");
     } catch {
       setRetryError("Повторная оплата недоступна. Свяжитесь с нами, и мы поможем завершить заказ.");
     } finally {

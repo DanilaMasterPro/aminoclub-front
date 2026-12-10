@@ -61,6 +61,8 @@ export interface AdminOrder {
     lastError: string | null;
     completedAt: string | null;
   }>;
+  /** False while the closing receipts are registered in 1C: the shop must not send its own. */
+  closingReceiptOnSite?: boolean;
 }
 
 export type AdminOrderReceipt = AdminOrder["fiscalReceipts"][number];

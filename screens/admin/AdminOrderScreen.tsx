@@ -95,7 +95,10 @@ export default function AdminOrderScreen({ id }: { id: string }) {
   const salePaymentMode = saleReceipt?.payload?.goods?.[0]?.payment_mode;
   const canSendSaleReceipt = isPaid && !isRegistered(saleReceipt);
   // The closing receipt offsets a 100% prepayment once the goods are handed over to delivery.
-  const canSettleReceipt = isHandedOver && isRegistered(saleReceipt) && salePaymentMode === 1 && !isRegistered(settlementReceipt) && !isRegistered(refundReceipt);
+  // It is sent from here only when the shop registers it itself; otherwise 1C does (with the marking codes).
+  const needsClosingReceipt = isRegistered(saleReceipt) && salePaymentMode === 1 && !isRegistered(settlementReceipt) && !isRegistered(refundReceipt);
+  const closingReceiptOnSite = order.closingReceiptOnSite === true;
+  const canSettleReceipt = closingReceiptOnSite && isHandedOver && needsClosingReceipt;
   const canRefundReceipt = (isHandedOver || order.status === "CANCELLED") && isRegistered(saleReceipt) && !isRegistered(refundReceipt);
   const receipts = [
     { title: salePaymentMode === 1 ? "Чек предоплаты 100%" : salePaymentMode === 4 ? "Чек продажи · полный расчёт" : "Чек продажи", receipt: saleReceipt },
@@ -260,6 +263,9 @@ export default function AdminOrderScreen({ id }: { id: string }) {
             {saleReceipt || settlementReceipt || refundReceipt ? (
               <div className="grid gap-4">
                 {receipts.map(({ title, receipt }) => receipt && <ReceiptDetails key={receipt.id} title={title} receipt={receipt} />)}
+                {!closingReceiptOnSite && needsClosingReceipt && (
+                  <p className="text-sm text-slate-500">Закрывающий чек с маркировкой пробивается в 1С — с сайта он не отправляется.</p>
+                )}
               </div>
             ) : <p className="text-sm text-slate-500">{isPaid ? "Чек ещё не формировался." : "Чек формируется после оплаты."}</p>}
           </Card>

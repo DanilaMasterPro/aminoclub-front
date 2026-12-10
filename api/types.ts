@@ -197,7 +197,12 @@ export interface CheckoutPayload {
 
 export interface CheckoutResult {
   order: { id: string; number: string; finalAmount: string };
-  payment: { id: string; confirmationUrl: string | null };
+  payment: {
+    id: string;
+    confirmationUrl: string | null;
+    /** The same payment request as a POST form; sent when it carries the goods for the Robokassa receipt. */
+    confirmationForm?: { action: string; fields: Record<string, string> };
+  };
 }
 
 export type PaymentStatus = "PENDING" | "WAITING_FOR_CAPTURE" | "SUCCEEDED" | "CANCELED";
