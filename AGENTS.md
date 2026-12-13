@@ -22,6 +22,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - Keep temporary data that will later be received from the backend in `mock/`; screen components consume mock data through imports instead of owning it inline.
 - For horizontal, touch-friendly carousels use `swiper`; keep their slide data in `mock/` until the corresponding API is connected. Category tabs must filter their mock data and reset the carousel to its first slide.
 - Keep each home catalog product's presentational markup in `screens/home/components/ProductCard.tsx`; `Products.tsx` owns only the category tabs and carousel.
+- The home catalog currently shows two fixed carousels in `Products.tsx`: proteins (category slug `protein`), then every other category as the amino acids row. A row with no products on sale is not rendered. The category tabs are commented out there, not removed.
 - Keep each home testimonial's presentational markup in `screens/home/components/TestimonialCard.tsx`; `Testimonials.tsx` owns only the Swiper configuration.
 - Keep the desktop CTA heading and its parent container constrained to 1000px so it wraps naturally in two lines without manual breaks.
 - The CTA uses `CAT.png` on desktop and the square `cta-mobile-v2.png` on mobile. Its mobile layout mirrors About: a square image above a `#f8f8f8` copy zone with the same divider, typography, and padding, without a CTA button.
