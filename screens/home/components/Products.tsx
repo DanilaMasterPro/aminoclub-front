@@ -6,8 +6,19 @@ import "swiper/css";
 import ProductCard from "../../../components/ProductCard";
 import { useCatalogProducts } from "../hooks/useCatalogProducts";
 
-/** The first row holds this category; every other category goes to the amino acids row. */
+/** The first row holds every product of this category. */
 const PROTEIN_CATEGORY_SLUG = "protein";
+
+/**
+ * The second row holds only these products, in this order; the rest are available in the catalog.
+ * Matched by SKU (the first letter is Cyrillic), because slugs get changed in the admin panel.
+ */
+const AMINO_ACID_PRODUCT_SKUS = [
+  "П0000001748", // Креатин моногидрат
+  "П0000001769", // BCAA 2:1:1 Ананас
+  "П0000001754", // L-Аргинин AAKG 2:1
+  "П0000001765", // Бета-аланин
+];
 
 export default function Products() {
   const { products, isLoading, error, reload } = useCatalogProducts();
@@ -40,10 +51,7 @@ export default function Products() {
         {
           id: "amino-acids",
           label: "Аминокислоты",
-          // Keeps products of one category side by side.
-          products: products
-            .filter((product) => product.category.slug !== PROTEIN_CATEGORY_SLUG)
-            .sort((left, right) => left.category.sortOrder - right.category.sortOrder),
+          products: AMINO_ACID_PRODUCT_SKUS.flatMap((sku) => products.filter((product) => product.sku === sku)),
         },
       ].filter((row) => row.products.length),
     [products],
