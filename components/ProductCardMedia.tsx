@@ -13,14 +13,13 @@ type ProductCardMediaProps = {
 };
 
 /**
- * Square product preview. With a video the first frame is shown at rest (`#t=0.001` makes Safari
- * render it with preload="metadata"); the card plays it on hover. The photo stays underneath until
- * the frame is ready, so a slow network still shows something.
+ * Square product preview: the photo (for a video-only product — its poster frame). The video is not
+ * downloaded with the page: the card starts it on hover, and it covers the photo only while it plays.
  */
 export default function ProductCardMedia({ product, videoRef }: ProductCardMediaProps) {
   const image = productPhoto(product);
   const video = productVideo(product);
-  const [isVideoReady, setIsVideoReady] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   return (
     <>
@@ -38,14 +37,15 @@ export default function ProductCardMedia({ product, videoRef }: ProductCardMedia
       {video && (
         <video
           ref={videoRef}
-          src={`${resolveMediaUrl(video.url)}#t=0.001`}
-          className={`absolute inset-0 size-full object-contain transition-opacity duration-300 ${isVideoReady ? "opacity-100" : "opacity-0"}`}
+          src={resolveMediaUrl(video.url)}
+          className={`absolute inset-0 size-full object-contain transition-opacity duration-300 ${isPlaying ? "opacity-100" : "opacity-0"}`}
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="none"
           aria-hidden="true"
-          onLoadedData={() => setIsVideoReady(true)}
+          onPlaying={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
         />
       )}
     </>

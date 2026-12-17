@@ -3,8 +3,9 @@ import Image from "next/image";
 export default function CallToAction() {
   return (
     <section
-      className="relative flex min-h-[620px] items-center overflow-hidden rounded-[30px] bg-[url('/images/CAT.png')] bg-cover bg-center max-[1200px]:min-h-[500px] max-[650px]:block max-[650px]:min-h-0 max-[650px]:rounded-[20px] max-[650px]:bg-none"
+      className="relative flex min-h-[620px] items-center overflow-hidden rounded-[30px] isolate max-[1200px]:min-h-[500px] max-[650px]:block max-[650px]:min-h-0 max-[650px]:rounded-[20px]"
       aria-labelledby="cta-title">
+      <Image className="-z-10 object-cover object-center max-[650px]:hidden" src="/images/CAT.png" alt="" fill sizes="(max-width: 1860px) 1860px, 100vw" />
       <div data-fade-up className="relative hidden aspect-square overflow-hidden max-[650px]:block">
         <Image className="object-cover object-center" src="/images/cta-mobile-v2.png" alt="Спортсмен тренируется с гантелями" fill sizes="(max-width: 650px) 100vw, 0px" />
       </div>

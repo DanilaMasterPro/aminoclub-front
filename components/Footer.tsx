@@ -21,7 +21,8 @@ export default async function Footer() {
   const phones = [settings.general.phone, settings.general.secondPhone].filter(Boolean);
 
   return (
-    <footer className="overflow-hidden rounded-[28px] bg-[#f8f8f8] bg-[url('/images/footer.png')] bg-cover bg-center max-[680px]:rounded-[20px]">
+    <footer className="relative isolate overflow-hidden rounded-[28px] bg-[#f8f8f8] max-[680px]:rounded-[20px]">
+      <Image className="-z-10 object-cover object-center" src="/images/footer.png" alt="" fill sizes="(max-width: 680px) 200vw, 100vw" />
       <div data-fade-up className="grid grid-cols-[1.95fr_2.45fr_.75fr] gap-12 px-[92px] pt-[82px] pb-[58px] max-[1200px]:px-12 max-[1200px]:pt-14 max-[1050px]:grid-cols-[1fr_1.5fr] max-[680px]:grid-cols-1 max-[680px]:gap-9 max-[680px]:px-6 max-[680px]:py-9">
         <div>
           <Image src={logoUrl} alt="AMINOCLUB" width={400} height={81} />

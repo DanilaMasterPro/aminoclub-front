@@ -83,11 +83,11 @@ export default function ProductGallery({ product }: { product: CatalogProduct })
             <button type="button" key={image.id} onClick={() => goTo(index)} aria-label={isVideoUrl(image.url) ? "Видео" : `Фото ${index + 1}`} className={`relative size-20 shrink-0 overflow-hidden rounded-lg border-2 bg-white ${activeIndex === index ? "border-[#009d0a]" : "border-transparent"}`}>
               {isVideoUrl(image.url) ? (
                 <>
-                  <video src={`${resolveMediaUrl(image.url)}#t=0.001`} className="size-full object-contain" muted playsInline preload="metadata" aria-hidden="true" />
+                  <Image src={resolveMediaUrl(videoPosterUrl(image.url))} alt="" fill sizes="80px" className="object-contain" />
                   <span className="absolute inset-0 grid place-items-center text-xl text-white [text-shadow:0_1px_6px_rgba(0,0,0,.55)]" aria-hidden="true">▶</span>
                 </>
               ) : (
-                <Image src={resolveProductImageUrl(image.url)} alt="" fill className="object-contain" />
+                <Image src={resolveProductImageUrl(image.url)} alt="" fill sizes="80px" className="object-contain" />
               )}
             </button>
           ))}

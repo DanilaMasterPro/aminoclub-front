@@ -19,7 +19,8 @@ export default function ProductCard({ product, animationDelay = 0 }: ProductCard
 
   function playVideo() {
     const video = videoRef.current;
-    if (!video || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Touch screens emulate mouseenter on tap: the video would only be downloaded while the product page opens.
+    if (!video || !window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
     void video.play().catch(() => undefined);
   }
 
@@ -27,7 +28,7 @@ export default function ProductCard({ product, animationDelay = 0 }: ProductCard
     const video = videoRef.current;
     if (!video) return;
     video.pause();
-    video.currentTime = 0.001;
+    video.currentTime = 0;
   }
 
   function decreaseQuantity() {
