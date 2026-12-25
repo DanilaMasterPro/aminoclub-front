@@ -4,6 +4,7 @@ import api from "@/api/client";
 import type { SelfPickupPoint } from "@/api/types";
 import axios from "axios";
 import { useEffect, useState } from "react";
+import type { CdekIntake } from "../order-labels";
 
 export type DeliverySettings = {
   selfPickupEnabled: boolean;
@@ -11,7 +12,15 @@ export type DeliverySettings = {
   selfPickup: SelfPickupPoint | null;
   cdekEnabled: boolean;
   /** Where CDEK parcels leave from; null while the CDEK keys or the sender are not set on the server. */
-  cdek: { mode: "office" | "door"; shipmentPoint: string | null; fromAddress: string | null } | null;
+  cdek: {
+    mode: "office" | "door";
+    shipmentPoint: string | null;
+    fromAddress: string | null;
+    /** When the site calls the CDEK courier; null while it does not (the shop calls him itself). ISO weekdays: 1 is Monday. */
+    intake: { timeFrom: string; timeTo: string; cutoff: string; weekdays: number[] } | null;
+    /** The latest courier pickups, newest first, with the number of parcels on each. */
+    intakes: Array<CdekIntake & { statusText: string | null; parcels: number }>;
+  } | null;
 };
 
 type SettingChange = Partial<Pick<DeliverySettings, "selfPickupEnabled" | "cdekEnabled">>;

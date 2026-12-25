@@ -3,6 +3,7 @@
 import api from "@/api/client";
 import axios from "axios";
 import { useCallback, useEffect, useState } from "react";
+import type { CdekIntake } from "../order-labels";
 
 export interface AdminOrder {
   id: string;
@@ -37,6 +38,10 @@ export interface AdminOrder {
     deliveryDays: number | null;
     weightGrams: number;
     dimensions: { dx: number; dy: number; dz: number };
+    /** Boxes a CDEK order is packed into; null when the carrier gets the single parcel of `dimensions`. */
+    boxes: Array<{ weightGrams: number; dx: number; dy: number; dz: number; items: Array<{ sku: string; quantity: number }> }> | null;
+    /** The courier pickup a CDEK parcel leaves the shop with; null when the courier is not called by the site. */
+    cdekIntake: CdekIntake | null;
     status: string;
     externalId: string | null;
     externalStatus: string | null;

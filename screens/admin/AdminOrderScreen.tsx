@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import AdminDetailItem from "./components/AdminDetailItem";
 import AdminPageHeader from "./components/AdminPageHeader";
 import { useAdminOrder, type AdminOrderAction, type AdminOrderReceipt } from "./hooks/useAdminOrder";
-import { orderStatusLabels, paymentStatusLabels, receiptStatusLabels, shipmentProviderLabels, shipmentStatusLabels } from "./order-labels";
+import { cdekIntakeStatusLabels, formatCdekIntakeTime, orderStatusLabels, paymentStatusLabels, receiptStatusLabels, shipmentProviderLabels, shipmentStatusLabels } from "./order-labels";
 
 const allowedTransitions: Record<string, string[]> = {
   NEW: ["AWAITING_PAYMENT", "PROCESSING", "CANCELLED"],
@@ -24,6 +24,11 @@ function formatMoney(value: string | number | null | undefined) {
 function formatDate(value: string | null | undefined) {
   if (!value) return "—";
   return new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
+/** «1,1 кг · 17×17×27 см». */
+function formatParcel(weightGrams: number, size: { dx: number; dy: number; dz: number }) {
+  return `${(weightGrams / 1000).toLocaleString("ru-RU")} кг · ${size.dx}×${size.dy}×${size.dz} см`;
 }
 
 function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
@@ -111,6 +116,8 @@ export default function AdminOrderScreen({ id }: { id: string }) {
   const canCreateShipment = shipment && !isSelfPickup && !shipment.externalId && ["PAID", "PROCESSING", "PACKING"].includes(order.status);
   const canCancelShipment = shipment?.externalId && ["CREATED", "IN_TRANSIT", "READY_FOR_PICKUP"].includes(shipment.status);
   const details = shipment?.addressDetails ?? {};
+  const boxes = shipment?.boxes?.length ? shipment.boxes : null;
+  const intake = shipment?.cdekIntake ?? null;
   const courierDetails = [
     details.apartment && `кв. ${details.apartment}`,
     details.porch && `подъезд ${details.porch}`,
@@ -201,7 +208,27 @@ export default function AdminOrderScreen({ id }: { id: string }) {
                 </AdminDetailItem>
               </div>
               <AdminDetailItem label="Стоимость для покупателя">{`${formatMoney(shipment.quotedAmount)}${shipment.deliveryDays ? ` · ${shipment.deliveryDays} дн.` : ""}`}</AdminDetailItem>
-              <AdminDetailItem label="Посылка">{`${(shipment.weightGrams / 1000).toLocaleString("ru-RU")} кг · ${shipment.dimensions.dx}×${shipment.dimensions.dy}×${shipment.dimensions.dz} см`}</AdminDetailItem>
+              {boxes ? (
+                <AdminDetailItem label={`Коробки: ${boxes.length} · ${(shipment.weightGrams / 1000).toLocaleString("ru-RU")} кг`}>
+                  {boxes.map((box, index) => (
+                    <span key={index} className="block">
+                      {`${index + 1}. ${formatParcel(box.weightGrams, box)}`}
+                      <span className="text-slate-500">{` — ${box.items.map((item) => `${item.sku} × ${item.quantity}`).join(", ")}`}</span>
+                    </span>
+                  ))}
+                </AdminDetailItem>
+              ) : (
+                <AdminDetailItem label="Посылка">{formatParcel(shipment.weightGrams, shipment.dimensions)}</AdminDetailItem>
+              )}
+              {intake && (
+                <AdminDetailItem label="Забор курьером СДЕК">
+                  {formatCdekIntakeTime(intake)}
+                  <span className={`block text-xs ${intake.status === "FAILED" ? "text-red-700" : "text-slate-500"}`}>
+                    {cdekIntakeStatusLabels[intake.status] ?? intake.status}{intake.number ? `, заявка № ${intake.number}` : ""}
+                    {intake.status === "FAILED" && intake.lastError ? `: ${intake.lastError}. Вызовите курьера в личном кабинете СДЕК.` : ""}
+                  </span>
+                </AdminDetailItem>
+              )}
               <AdminDetailItem label="ID заявки">{shipment.externalId}</AdminDetailItem>
               <AdminDetailItem label="Номер отправления">{shipment.trackingNumber}</AdminDetailItem>
               {shipment.pickupCode && <AdminDetailItem label="Код получения">{shipment.pickupCode}</AdminDetailItem>}

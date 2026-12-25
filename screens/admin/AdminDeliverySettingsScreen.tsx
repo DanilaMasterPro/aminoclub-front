@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import AdminPageHeader from "./components/AdminPageHeader";
 import AdminSettingsNav from "./components/AdminSettingsNav";
 import { useAdminDeliverySettings } from "./hooks/useAdminDeliverySettings";
+import { cdekIntakeStatusLabels, formatCdekIntakeTime } from "./order-labels";
+
+const weekdayNames = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
 type OptionCardProps = {
   title: string;
@@ -54,6 +57,8 @@ export default function AdminDeliverySettingsScreen() {
   const settings = delivery.settings;
   const point = settings?.selfPickup ?? null;
   const cdek = settings?.cdek ?? null;
+  // Absent while the backend is a version behind during a deploy.
+  const cdekIntakes = cdek?.intakes ?? [];
 
   return (
     <section className="max-w-5xl">
@@ -110,6 +115,36 @@ export default function AdminDeliverySettingsScreen() {
                     {cdek.mode === "office" ? `Сдаём в офис СДЕК ${cdek.shipmentPoint}` : `Курьер СДЕК забирает: ${cdek.fromAddress}`}
                   </dd>
                 </div>
+                {cdek.mode === "door" && (
+                  <div>
+                    <dt className="text-slate-500">Вызов курьера</dt>
+                    <dd className="mt-1 font-medium" data-testid="cdek-intake-schedule">
+                      {cdek.intake
+                        ? `Автоматически, один забор в день: ${cdek.intake.weekdays.map((day) => weekdayNames[day - 1]).join(", ")}, ${cdek.intake.timeFrom}–${cdek.intake.timeTo}. Заказы, оплаченные после ${cdek.intake.cutoff}, уезжают со следующим забором.`
+                        : "Сайт курьера не вызывает — вызывайте его в личном кабинете СДЕК. Чтобы сайт делал это сам, попросите разработчика задать окно забора."}
+                    </dd>
+                  </div>
+                )}
+                {cdekIntakes.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-slate-500">Последние заборы</dt>
+                    <dd className="mt-2">
+                      <ul className="grid gap-2">
+                        {cdekIntakes.map((intake) => (
+                          <li key={intake.date} className="rounded-lg bg-slate-50 px-3 py-2">
+                            <span className="font-medium">{formatCdekIntakeTime(intake)}</span>
+                            <span className="text-slate-500">{` · посылок: ${intake.parcels} · `}</span>
+                            <span className={intake.status === "FAILED" ? "font-medium text-red-700" : "text-slate-700"}>
+                              {cdekIntakeStatusLabels[intake.status] ?? intake.status}{intake.number ? `, заявка № ${intake.number}` : ""}
+                            </span>
+                            {intake.status !== "FAILED" && intake.statusText && <span className="text-slate-500">{` (${intake.statusText})`}</span>}
+                            {intake.lastError && <span className="block text-red-700">{intake.lastError}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                )}
               </dl>
             ) : (
               <p className="mt-5 border-t border-slate-100 pt-5 text-sm text-slate-600">
