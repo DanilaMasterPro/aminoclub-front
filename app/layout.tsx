@@ -5,6 +5,7 @@ import ScrollMotion from "@/components/ScrollMotion";
 import CartProvider from "@/components/cart/CartProvider";
 import ReferralTracker from "@/components/ReferralTracker";
 import CookieBanner from "@/components/CookieBanner";
+import SiteNotice from "@/components/SiteNotice";
 import YandexMetrika from "@/components/YandexMetrika";
 import { resolveMediaUrl } from "@/api/media";
 import { getSiteSettings } from "@/api/site-settings";
@@ -53,11 +54,14 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Same cached request as in generateMetadata. An API older than this build has no notice yet.
+  const { notice } = await getSiteSettings();
+
   return (
     <html
       lang="ru"
@@ -69,6 +73,7 @@ export default function RootLayout({
           <ReferralTracker />
           {children}
           <CookieBanner />
+          {notice?.enabled && <SiteNotice notice={notice} />}
         </CartProvider>
         <YandexMetrika />
       </body>

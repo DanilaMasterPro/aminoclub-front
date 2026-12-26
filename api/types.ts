@@ -84,6 +84,18 @@ export interface SiteSettings {
     header: MenuItemSetting[];
     footer: MenuItemSetting[];
   };
+  notice: SiteNoticeSettings;
+}
+
+/** Popup shown to visitors when they open the site; edited in admin → «Инфо-окно». */
+export interface SiteNoticeSettings {
+  enabled: boolean;
+  /** Optional heading; empty hides it. */
+  title: string;
+  /** Plain text, line breaks are kept. */
+  text: string;
+  /** "visit": once per browser session; "once": once per browser, until the title or text changes. */
+  frequency: "visit" | "once";
 }
 
 export interface CmsPage {

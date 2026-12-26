@@ -46,6 +46,7 @@ export const defaultSiteSettings: SiteSettings = {
       { id: "partner-program", label: "Партнёрская программа", href: "/affiliate", group: "Документы" },
     ],
   },
+  notice: { enabled: false, title: "", text: "", frequency: "visit" },
 };
 
 const apiUrl = serverApiUrl;

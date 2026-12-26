@@ -19,6 +19,7 @@ const nav = [
 
 const settingsNav = [
   ["Меню", "/admin/settings/menu"],
+  ["Инфо-окно", "/admin/settings/notice"],
   ["SEO шаблон", "/admin/settings/seo"],
   ["Общие", "/admin/settings"],
   ["Администраторы", "/admin/settings/admins"],

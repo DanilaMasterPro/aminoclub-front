@@ -23,7 +23,8 @@ export function useAdminSettingSection<K extends SettingSection>(section: K, ini
   useEffect(() => {
     const requestController = new AbortController();
     api.get<SiteSettings>("/admin/settings", { signal: requestController.signal })
-      .then(({ data }) => setValue(data[section]))
+      // An API older than this build may not have the section yet: the initial value stays.
+      .then(({ data }) => { if (data[section]) setValue(data[section]); })
       .catch((error: unknown) => {
         if (!requestController.signal.aborted) setMessage(errorMessage(error, "Не удалось загрузить настройки"));
       })
